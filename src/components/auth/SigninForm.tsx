@@ -66,12 +66,21 @@ const SigninForm = () => {
         return;
       }
 
+      // Return the visitor to the private page they originally asked for.
+      // Only same-origin paths are accepted so `?next=` cannot become an
+      // open redirect.
+      const requested = new URLSearchParams(window.location.search).get("next");
+      const safeNext =
+        requested && requested.startsWith("/") && !requested.startsWith("//")
+          ? requested
+          : "/dashboard";
+
       toast.add({
         type: "success",
         title: `Hello ${data.user.name}, welcome back!`,
         description: "You have been signed in successfully.",
       });
-      router.push("/dashboard");
+      router.push(safeNext);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
