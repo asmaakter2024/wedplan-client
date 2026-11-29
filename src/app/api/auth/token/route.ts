@@ -28,6 +28,15 @@ export async function GET(request: Request) {
       return NextResponse.json({ message: "Finish setting up your account first." }, { status: 403 });
     }
 
+    // Never mint a token for a blocked account — the API would reject it on
+    // the first call anyway, but failing here gives the UI an accurate reason.
+    if (session.user.isBlocked) {
+      return NextResponse.json(
+        { message: "This account has been blocked. Contact support." },
+        { status: 403 },
+      );
+    }
+
     const secret = process.env.JWT_SECRET;
     if (!secret) {
       return NextResponse.json(

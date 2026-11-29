@@ -15,29 +15,49 @@ export const API_URL = (configuredApiUrl || (process.env.NODE_ENV === "developme
 let cachedToken: string | null = null;
 let cachedTokenExpiresAt = 0;
 
+/**
+ * Why the last token request failed (blocked account, incomplete signup, ...).
+ * Kept so callers can show the real reason instead of a generic
+ * "please sign in" when the visitor actually has a valid session cookie.
+ */
+let tokenFailureMessage: string | null = null;
+
 /** Requests a fresh JWT from our own /api/auth/token route. */
 async function getToken(): Promise<string | null> {
   if (cachedToken && Date.now() < cachedTokenExpiresAt) return cachedToken;
   cachedToken = null;
   cachedTokenExpiresAt = 0;
+  tokenFailureMessage = null;
 
   try {
     const res = await fetch("/api/auth/token", { method: "GET" });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      tokenFailureMessage =
+        typeof data.message === "string" && data.message ? data.message : null;
+      return null;
+    }
 
     const data = await res.json();
     cachedToken = data.token ?? null;
     if (cachedToken) cachedTokenExpiresAt = Date.now() + 50 * 60 * 1000;
     return cachedToken;
   } catch {
+    tokenFailureMessage = null;
     return null;
   }
+}
+
+/** Why the last token attempt failed, with a sensible fallback. */
+function tokenError(fallback: string) {
+  return new Error(tokenFailureMessage || fallback);
 }
 
 /** Clears the cached token (called after sign out). */
 export function clearToken() {
   cachedToken = null;
   cachedTokenExpiresAt = 0;
+  tokenFailureMessage = null;
 }
 
 type ApiOptions = {
@@ -70,7 +90,7 @@ export async function apiFetch<T = unknown>(
   if (needsAuth) {
     const token = await getToken();
     if (!token) {
-      throw new Error("Please sign in to continue.");
+      throw tokenError("Please sign in to continue.");
     }
     headers["Authorization"] = `Bearer ${token}`;
   }
@@ -90,6 +110,10 @@ export async function apiFetch<T = unknown>(
       if (refreshedToken) {
         init.headers = { ...headers, Authorization: `Bearer ${refreshedToken}` };
         res = await fetch(url, init);
+      } else {
+        // The session really is gone (or the account is blocked) — surface
+        // the server's reason instead of a misleading 401 below.
+        throw tokenError("Your session has expired. Please sign in again.");
       }
     }
 
