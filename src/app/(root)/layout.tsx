@@ -6,7 +6,6 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <>
       <Navbar />
-      {/* <Banner  /> */}
       <main>{children}</main>
       <Footer />
     </>
