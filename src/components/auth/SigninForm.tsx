@@ -20,8 +20,9 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import GoogleButton from "./GoogleButton";
 import PasswordInput from "./PasswordInput";
-import { signIn } from "@/lib/auth-client";
-import {toast} from "../ui/toast"
+import { signIn, signOut } from "@/lib/auth-client";
+import { clearToken } from "@/lib/api";
+import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 
 const SigninForm = () => {
@@ -44,15 +45,34 @@ const SigninForm = () => {
     try {
       const { data, error } = await signIn.email(payload);
       if (error) return setError(error.message ?? "Invalid email or password.");
-      if (data?.user) {
-        toast.add({
-          type:"success",
-          title: `Hello ${data.user?.name}, welcome back!`,
-          description: "You have been signed in successfully.",
-        });
-        router.push("/dashboard");
-        router.refresh();
+      if (!data?.user) return;
+
+      // Blocked accounts are rejected before they reach any dashboard.
+      // The API re-checks this on every request, but stopping here avoids a
+      // confusing bounce from a protected route a moment later.
+      if (data.user.isBlocked) {
+        await signOut().catch(() => undefined);
+        clearToken();
+        setError(
+          "This account has been blocked. Contact WedPlan support if you believe this is a mistake.",
+        );
+        return;
       }
+
+      // Anyone who never finished picking a role has to do that first.
+      if (data.user.registrationRolePending) {
+        router.push("/signup/complete");
+        router.refresh();
+        return;
+      }
+
+      toast.add({
+        type: "success",
+        title: `Hello ${data.user.name}, welcome back!`,
+        description: "You have been signed in successfully.",
+      });
+      router.push("/dashboard");
+      router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
