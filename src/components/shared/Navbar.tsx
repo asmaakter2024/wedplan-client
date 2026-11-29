@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, Menu, UserRound, X } from "lucide-react";
+import { Heart, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,23 @@ const navLinks = [
   { label: "Home", href: "/" },
   { label: "Browse Services", href: "/services" },
 ];
+
+/** Public links shown to signed-out visitors (mobile + desktop). */
+const authLinks = [
+  { label: "Sign In", href: "/signin" },
+  { label: "Sign Up", href: "/signup" },
+];
+
+function getInitials(name?: string | null) {
+  if (!name) return "?";
+  return name
+    .split(" ")
+    .map((part) => part[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -35,7 +52,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden gap-2 md:flex">
-          {navLinks.map((link) => (
+          {[...navLinks, ...(isPending || session ? [] : authLinks)].map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -75,39 +92,135 @@ export default function Navbar() {
                     {link.label}
                   </Link>
                 ))}
+
+                {isPending ? null : session ? (
+                  <>
+                    <Link
+                      href="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-rose-50"
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      href="/dashboard/profile"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="rounded-lg px-3 py-2 text-sm text-gray-700 hover:bg-rose-50"
+                    >
+                      Profile Settings
+                    </Link>
+                    <div className="my-1 h-px bg-gray-100" />
+                    <SignoutCompo
+                      label="Logout"
+                      className="rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-rose-50"
+                      onDone={() => setMobileMenuOpen(false)}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <div className="my-1 h-px bg-gray-100" />
+                    {authLinks.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={cn(
+                          "rounded-lg px-3 py-2 text-sm",
+                          link.href === "/signup"
+                            ? "bg-[#7a1f2b] text-center font-semibold text-white hover:bg-[#661824]"
+                            : "text-gray-700 hover:bg-rose-50",
+                        )}
+                      >
+                        {link.label}
+                      </Link>
+                    ))}
+                  </>
+                )}
               </nav>
             )}
           </details>
           {isPending ? null : session ? (
             <DropdownMenu>
               <DropdownMenuTrigger>
-                <button className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm">
-                  <UserRound className="h-4 w-4" />
-                  {session.user.name || "Profile"}
+                <button
+                  className="flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-4 text-sm"
+                  aria-label="Open profile menu"
+                >
+                  {session.user.image ? (
+                    // Profile image updates as soon as the session refetches
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={session.user.image}
+                      alt=""
+                      className="size-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-7 items-center justify-center rounded-full bg-rose-100 text-[11px] font-semibold text-rose-700">
+                      {getInitials(session.user.name)}
+                    </span>
+                  )}
+                  <span className="max-w-28 truncate font-medium">
+                    {session.user.name || "Profile"}
+                  </span>
                 </button>
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-52">
+                <div className="flex items-center gap-3 px-2 py-2">
+                  {session.user.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={session.user.image}
+                      alt=""
+                      className="size-9 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-9 items-center justify-center rounded-full bg-rose-100 text-xs font-semibold text-rose-700">
+                      {getInitials(session.user.name)}
+                    </span>
+                  )}
+                  <div className="min-w-0 leading-tight">
+                    <p className="truncate text-sm font-semibold">
+                      {session.user.name || "WedPlan user"}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {session.user.email}
+                    </p>
+                  </div>
+                </div>
+
                 <DropdownMenuItem>
-                  <Link href="/dashboard">Dashboard</Link>
+                  <Link href="/dashboard" className="w-full">
+                    Dashboard
+                  </Link>
                 </DropdownMenuItem>
 
                 <DropdownMenuItem>
-                  <Link href="/dashboard/profile">Profile Settings</Link>
+                  <Link href="/dashboard/profile" className="w-full">
+                    Profile Settings
+                  </Link>
                 </DropdownMenuItem>
 
-                <DropdownMenuItem>
-                  <SignoutCompo />
+                <DropdownMenuItem variant="destructive">
+                  <SignoutCompo label="Logout" className="w-full text-left" />
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Link
-              href="/signin"
-              className="rounded-full border px-5 py-2 text-sm"
-            >
-              Sign In
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/signin"
+                className="hidden rounded-full border px-5 py-2 text-sm sm:inline-block"
+              >
+                Sign In
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-full bg-[#7a1f2b] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#661824]"
+              >
+                Sign Up
+              </Link>
+            </div>
           )}
         </div>
       </div>
