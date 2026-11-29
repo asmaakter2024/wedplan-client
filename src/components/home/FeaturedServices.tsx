@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, MapPin, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
 import { API_URL } from "@/lib/api";
@@ -101,7 +102,13 @@ const FeaturedServices = () => {
     <section className="bg-white py-16 md:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Section header */}
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.5 }}
+          transition={{ duration: 0.5, ease: "easeOut" }}
+          className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+        >
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#7a1f2b]">
               Curated Showcase
@@ -121,7 +128,7 @@ const FeaturedServices = () => {
             View All Services
             <ArrowRight className="h-4 w-4" />
           </Link>
-        </div>
+        </motion.div>
 
         {/* Cards */}
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -138,7 +145,7 @@ const FeaturedServices = () => {
                   </div>
                 </div>
               ))
-            : services.map((service) => {
+            : services.map((service, index) => {
                 const vendor = service.vendorId;
                 const vendorName =
                   vendor?.businessName || vendor?.name || "WedPlan Vendor";
@@ -147,8 +154,16 @@ const FeaturedServices = () => {
                   "https://images.unsplash.com/photo-1519741497674-611481863552?w=900&q=80";
 
                 return (
-                  <article
+                  <motion.article
                     key={service._id}
+                    initial={{ opacity: 0, y: 26 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: 0.45,
+                      delay: (index % 3) * 0.1,
+                      ease: "easeOut",
+                    }}
                     className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-shadow hover:shadow-xl"
                   >
                     {/* Image with badges */}
@@ -226,7 +241,7 @@ const FeaturedServices = () => {
                         <ArrowRight className="h-4 w-4" />
                       </button>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
         </div>
