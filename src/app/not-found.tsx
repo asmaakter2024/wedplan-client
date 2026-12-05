@@ -14,6 +14,11 @@ export default function NotFound() {
         <Link href="/" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#8e263a] px-5 py-3 text-sm font-semibold text-white hover:bg-[#762033]">
           <ArrowLeft className="size-4" /> Back to WedPlan
         </Link>
+        <div className="mt-3">
+          <Link href="/services" className="text-sm font-semibold text-[#8e263a] underline-offset-4 hover:underline">
+            Browse wedding services
+          </Link>
+        </div>
       </div>
     </main>
   );

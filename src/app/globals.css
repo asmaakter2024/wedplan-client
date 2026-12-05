@@ -128,4 +128,29 @@
   html {
     @apply font-sans;
   }
+
+  /*
+   * Keyboard focus must always be visible. Components that intentionally
+   * replace the outline (focus:outline-none + a ring) win on specificity,
+   * so this only covers elements that never defined their own focus style.
+   */
+  :focus-visible {
+    outline: 2px solid var(--ring, #7a1f2b);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Honour the OS "reduce motion" setting for CSS-driven transitions and
+ * animations (framer-motion is handled separately by MotionProvider).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
