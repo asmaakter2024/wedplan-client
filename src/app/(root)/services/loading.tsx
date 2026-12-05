@@ -24,6 +24,7 @@ export default function BrowseServicesLoading() {
             <Skeleton className="h-11 lg:w-56" />
             <Skeleton className="h-11 flex-1" />
             <Skeleton className="h-11 lg:w-56" />
+            <Skeleton className="h-11 lg:w-56" />
             <Skeleton className="h-11 w-28" />
           </div>
         </div>
