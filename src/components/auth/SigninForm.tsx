@@ -20,7 +20,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import GoogleButton from "./GoogleButton";
 import PasswordInput from "./PasswordInput";
-import { signIn, signOut } from "@/lib/auth-client";
+import { authClient, signIn, signOut } from "@/lib/auth-client";
 import { clearToken } from "@/lib/api";
 import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
@@ -28,6 +28,7 @@ import { useRouter } from "next/navigation";
 const SigninForm = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { refetch: refreshSession } = authClient.useSession();
   const router = useRouter();
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -58,6 +59,15 @@ const SigninForm = () => {
         );
         return;
       }
+
+      // Sign-in only sets the session cookie; Better Auth refreshes its
+      // client-side session atom on a deferred timer, so navigating straight
+      // away would land on the dashboard while the atom still says "signed
+      // out" and the layout would bounce us back to /signin (the second-click
+      // bug). Awaiting the refetch first — the same pattern SignupForm uses —
+      // guarantees the guard sees a real session. `disableCookieCache` forces
+      // a fresh read instead of a cached answer.
+      await refreshSession({ query: { disableCookieCache: true } });
 
       // Anyone who never finished picking a role has to do that first.
       if (data.user.registrationRolePending) {
