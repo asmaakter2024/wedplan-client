@@ -52,7 +52,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden gap-2 md:flex">
-          {[...navLinks, ...(isPending || session ? [] : authLinks)].map((link) => (
+          {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
