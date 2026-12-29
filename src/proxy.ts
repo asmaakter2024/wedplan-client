@@ -14,8 +14,19 @@ import { NextResponse, type NextRequest } from "next/server";
  * the Express API. Hiding a link is never the security boundary.
  */
 
-/** Better Auth's default session cookie name. */
-const SESSION_COOKIE = "better-auth.session_token";
+/**
+ * Better Auth's session cookie names.
+ *
+ * Better Auth prefixes the cookie with `__Secure-` whenever the app runs on
+ * https or with NODE_ENV=production (see better-auth `createCookieGetter`),
+ * so a production deploy stores `__Secure-better-auth.session_token` instead.
+ * Checking only the bare name made the guard think every visitor was signed
+ * out and bounced them back to /signin right after a successful login.
+ */
+const SESSION_COOKIES = [
+  "better-auth.session_token",
+  "__Secure-better-auth.session_token",
+];
 
 const PRIVATE_PREFIXES = ["/dashboard"];
 
@@ -31,7 +42,9 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const hasSession = Boolean(request.cookies.get(SESSION_COOKIE)?.value);
+  const hasSession = SESSION_COOKIES.some(
+    (name) => Boolean(request.cookies.get(name)?.value),
+  );
   if (hasSession) return NextResponse.next();
 
   const signInUrl = new URL("/signin", request.url);
