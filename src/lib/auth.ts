@@ -10,6 +10,23 @@ export const auth = betterAuth({
     client,
   }),
 
+  /**
+   * Reconnect before every auth request.
+   *
+   * The driver connects lazily: if that first attempt fails (cold start,
+   * Atlas IP allowlist, network blip, server-selection timeout) it closes the
+   * topology but leaves `client.topology` set, and the driver only reconnects
+   * when it is null — so every later request in the same serverless instance
+   * would fail with MongoTopologyClosedError / MongoServerSelectionError.
+   * `client.connect()` builds a fresh topology when the old one is closed and
+   * is a cheap no-op when the connection is already healthy.
+   */
+  hooks: {
+    before: async () => {
+      await client.connect();
+    },
+  },
+
   user: {
     additionalFields: {
       role: {
